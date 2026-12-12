@@ -1,6 +1,6 @@
 import json, openpyxl
-P='/private/tmp/claude-501/s/973902124357/scratchpad/'
-OUT='/Users/marcspaeth/Claude/20261127 HelloFresh_HarryPotter/ImmoAtlas/data/'
+P='raw/'
+OUT='data/'
 def rings(ways):
     segs=[[tuple(p) for p in w] for w in ways]; out=[]
     while segs:

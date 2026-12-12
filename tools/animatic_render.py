@@ -2,7 +2,7 @@ import json,subprocess,textwrap
 from PIL import Image,ImageDraw,ImageFont
 S=json.load(open('shots.json')); S[3]['d']=6; S[5]['d']=4
 json.dump(S,open('shots.json','w'),ensure_ascii=False,indent=1)
-IMG='/Users/marcspaeth/Claude/20261127 HelloFresh_HarryPotter/ImmoAtlas/storyboard/img/'
+IMG='storyboard/img/'
 W,H=1280,720; ORANGE=(255,122,51); INK=(21,19,18)
 F=lambda s,b=True: ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf' if b else '/System/Library/Fonts/Supplemental/Arial.ttf',s)
 def wrap(d,txt,font,maxw):
