@@ -34,6 +34,7 @@
   td+td{white-space:nowrap}
   th:first-child,td:first-child{text-align:left}
   th{font-weight:500;color:var(--mut);font-size:11px}
+  table.yrs{font-size:11px}table.yrs th,table.yrs td{padding:3px 1px}table.yrs td:first-child{padding-right:4px}
   .up{color:#b3261e}.dn{color:#1b7f3b}
   .hint{color:var(--mut);font-size:12px}
   .src{margin-top:18px;font-size:11px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
@@ -55,8 +56,12 @@
     <select id="cat"></select>
 
     <label class="f">Ansicht</label>
-    <div class="seg" id="mode">
-      <button data-m="2024">2024</button><button data-m="2025" class="on">2025</button><button data-m="delta">Δ 24→25</button>
+    <div id="mode">
+      <div style="display:flex;gap:10px;align-items:center">
+        <input type="range" id="gyr" min="2021" max="2025" step="1" value="2025" style="flex:1">
+        <b id="gyrl" style="font-variant-numeric:tabular-nums;width:38px">2025</b>
+      </div>
+      <div class="seg" style="margin-top:6px"><button id="gdelta">Δ 2021→2025 anzeigen</button></div>
     </div>
     <div id="yearbox" style="display:none">
       <div style="display:flex;gap:10px;align-items:center">
@@ -81,7 +86,7 @@
     <div id="trend"></div>
 
     <div class="src">
-      <b>Stadt München, fünf Kennzahlen:</b> Landeshauptstadt München, Referat für Stadtplanung und Bauordnung, <a href="https://stadt.muenchen.de/infos/wohnungsmarktbeobachtung-muenchen.html" target="_blank" rel="noopener">Wohnungsmarktbarometer</a> 2024, 2025 und 1. Halbjahr 2026; Datenbasis Inserate auf ImmoScout24. Teilgebiete aus Stadtbezirksteilen (Geoportal München) genähert.<br>
+      <b>Stadt München, fünf Kennzahlen:</b> Landeshauptstadt München, Referat für Stadtplanung und Bauordnung, <a href="https://stadt.muenchen.de/infos/wohnungsmarktbeobachtung-muenchen.html" target="_blank" rel="noopener">Wohnungsmarktbarometer</a> 2021 bis 2025 und 1. Halbjahr 2026 (2021–2023 über das Internet Archive); Datenbasis Inserate auf ImmoScout24. Teilgebiete aus Stadtbezirksteilen (Geoportal München) genähert.<br>
       <b>Angebotsmiete Stadt + Umland:</b> Bayerisches Staatsministerium der Justiz, <a href="https://www.justiz.bayern.de/ministerium/gesetzgebung/" target="_blank" rel="noopener">Auswertung der Angebotsmieten in Bayern</a> (Gutachten zur Mieterschutzverordnung), Jahresmittel je Gemeinde. 2014–2019 und 2020–2024 stammen aus zwei Auswertungen mit unterschiedlicher Methode.<br>
       Alle Werte sind Angebotspreise, keine Abschlusspreise; Mieten nettokalt. Kaufpreise je Umlandgemeinde sind nicht frei veröffentlicht.<br>
       <b>PLZ, Gemeindegrenzen, Bahnnetz, Karte:</b> © OpenStreetMap-Mitwirkende (ODbL).
@@ -100,6 +105,9 @@ const ANG = 'miete_angebot', Y0='2014', Y1='2024';
 
 let P, gebLayer, gemLayer, plzLayer, plzLabels, transit={U:null,S:null};
 let cat='miete_wieder', mode='2025', aYear='2024', aDelta=false;
+let GY=[], GY0='2021', GY1='2025'; // Jahre je Wohnungsmarktgebiet (aus preise.json)
+const SHORT={miete_wieder:'Miete Bestand',miete_erstbezug:'Miete Neubau',miete_moebliert:'Miete möbliert',kauf_bestand:'Kauf Bestand',kauf_neubau:'Kauf Neubau'};
+const gYear = () => mode==='delta'?GY1:mode;
 let selected=null; // {t:'geb',id} | {t:'gem',f}
 let gebFeatures, gemFeatures, plzFeatures, BR;
 
@@ -116,7 +124,7 @@ const seriesVal = (s) => { if(!s) return null; if(aDelta) return (s[Y0]&&s[Y1])?
 function valGeb(a){
   if(isAng()) return seriesVal(P.stadt[ANG]);
   const d=P.gebiete[a]?.[cat]; if(!d) return null;
-  if(mode==='delta') return (d['2024']&&d['2025'])? (d['2025'].v/d['2024'].v-1)*100 : null;
+  if(mode==='delta') return (d[GY0]&&d[GY1])? (d[GY1].v/d[GY0].v-1)*100 : null;
   return d[mode]?.v ?? null;
 }
 const valGem = f => isAng() ? seriesVal(f.properties.miete) : null;
@@ -148,14 +156,14 @@ function styleGem(f){
 const fmtV = v => v==null?'–':isDelta()?fmtP(v):fmtE(v,cat)+'/m²';
 function legend(){
   const lab=v=>isDelta()?fmtP(v):fmtE(v,cat);
-  const when=isAng()?(aDelta?`Veränderung ${Y0}→${Y1}`:aYear):(mode==='delta'?'Veränderung 2024→2025':mode);
+  const when=isAng()?(aDelta?`Veränderung ${Y0}→${Y1}`:aYear):(mode==='delta'?`Veränderung ${GY0}→${GY1}`:mode);
   document.getElementById('legend').innerHTML=`<label class="f" style="margin-top:0">${P.kategorien[cat]} · ${when} ${isKauf(cat)?'(€/m²)':'(€/m² nettokalt)'}</label>
     <div class="bar">${BR.c.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
     <div class="ticks"><span>${lab(BR.min)}</span><span>${lab(BR.max)}</span></div>
     ${isAng()?'':'<div class="hint" style="margin-top:6px">Umland grau: für diese Kennzahl gibt es nur Stadtdaten. Kennzahl „Angebotsmiete Stadt + Umland“ zeigt die Gemeinden.</div>'}`;
 }
 function refresh(){
-  document.getElementById('mode').style.display=isAng()?'none':'flex';
+  document.getElementById('mode').style.display=isAng()?'none':'block';
   document.getElementById('yearbox').style.display=isAng()?'block':'none';
   BR=breaks(); gebLayer.setStyle(styleGeb); gemLayer.setStyle(styleGem); legend(); renderInfo(); trend();
 }
@@ -180,13 +188,14 @@ function renderInfo(){
   }
   const a=selected.id, g=P.gebiete[a];
   const cats=Object.keys(P.kategorien).filter(c=>c!==ANG);
-  const rows=cats.map(c=>{const x=g[c],v4=x['2024'],v5=x['2025'];const d=v4&&v5?(v5.v/v4.v-1)*100:null;
-    return `<tr><td>${P.kategorien[c]}</td><td>${v4?fmtE(v4.v,c):'–'}</td><td><b>${v5?fmtE(v5.v,c):'–'}</b></td><td class="${d>0?'up':'dn'}">${d==null?'':fmtP(d)}</td></tr>`}).join('');
-  const rc=isAng()?'miete_wieder':cat, st=P.stadt[rc]['2025'], me=g[rc]['2025']?.v, rel=me&&st?(me/st-1)*100:null;
+  const yy=isAng()?GY1:gYear(), num=(v,c)=>fmtE(v,c).replace(' €','');
+  const rows=cats.map(c=>{const x=g[c],v0=x[GY0],v1=x[GY1];const d=v0&&v1?(v1.v/v0.v-1)*100:null;
+    return `<tr${c===cat?' style="font-weight:600"':''}><td title="${P.kategorien[c]}">${SHORT[c]||P.kategorien[c]}</td>${GY.map(y=>`<td>${x[y]?(y===yy?`<b>${num(x[y].v,c)}</b>`:num(x[y].v,c)):'–'}</td>`).join('')}<td class="${d>0?'up':'dn'}">${d==null?'':fmtP(d)}</td></tr>`}).join('');
+  const rc=isAng()?'miete_wieder':cat, st=P.stadt[rc][yy], me=g[rc][yy]?.v, rel=me&&st?(me/st-1)*100:null;
   el.innerHTML=`${pre}<h2>${a}</h2>
-    ${rel!=null?`<div class="hint">${P.kategorien[rc]} 2025: ${fmtP(rel)} gegenüber dem Stadtschnitt (${fmtE(st,rc)})</div>`:''}
-    <table><tr><th>€ je m²</th><th>2024</th><th>2025</th><th>Δ</th></tr>${rows}</table>
-    <div class="hint" style="margin-top:6px">Anzahl Inserate 2025 (${P.kategorien[rc]}): ${g[rc]['2025']?.n?.toLocaleString('de-DE') ?? '–'}${isAng()?'<br>Die Angebotsmiete aus der Bayern-Auswertung gibt es nur für die Stadt als Ganzes, nicht je Stadtteil.':''}</div>`;
+    ${rel!=null?`<div class="hint">${P.kategorien[rc]} ${yy}: ${fmtP(rel)} gegenüber dem Stadtschnitt (${fmtE(st,rc)})</div>`:''}
+    <table class="yrs"><tr><th>€ je m²</th>${GY.map(y=>`<th>${y}</th>`).join('')}<th title="Veränderung ${GY0}→${GY1}">Δ</th></tr>${rows}</table>
+    <div class="hint" style="margin-top:6px">Anzahl Inserate ${yy} (${P.kategorien[rc]}): ${g[rc][yy]?.n?.toLocaleString('de-DE') ?? '–'}. Werte 2021–2023 aus den damaligen Barometern; die Stadtreihe wurde später teils revidiert (v. a. 2022).${isAng()?'<br>Die Angebotsmiete aus der Bayern-Auswertung gibt es nur für die Stadt als Ganzes, nicht je Stadtteil.':''}</div>`;
 }
 function trend(){
   const s=P.stadt[cat], ks=Object.keys(s), vs=ks.map(k=>s[k]);
@@ -200,7 +209,7 @@ function trend(){
     return `<polyline points="${a.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>`+a.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${col}"><title>${p[2]}: ${fmtE(p[3],cat)}</title></circle>`).join('');};
   const ticks=[mn,(mn+mx)/2,mx].map(v=>`<text x="${pl-4}" y="${y(v)+3}" text-anchor="end">${isKauf(cat)?Math.round(v/100)/10+'k':v.toFixed(0)}</text><line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#eee"/>`).join('');
   const step=ks.length>9?2:1;
-  const note=isAng()?'Bruch 2019/2020: zwei Auswertungen mit anderer Methode.':'2021 Kaufpreise mit Methodenwechsel.'+(sel?' Teilgebiete nur 2024/25.':'');
+  const note=isAng()?'Bruch 2019/2020: zwei Auswertungen mit anderer Methode.':'2021 Kaufpreise mit Methodenwechsel.'+(sel?` Teilgebiete ab ${GY0}.`:'');
   document.getElementById('trend').innerHTML=`<label class="f">Entwicklung ${P.kategorien[cat]} (€/m²)</label>
   <svg class="chart" viewBox="0 0 ${W} ${H}" width="100%">${ticks}
    ${isAng()?`<line x1="${(x(5)+x(6))/2}" x2="${(x(5)+x(6))/2}" y1="${pt}" y2="${H-pb}" stroke="#bbb" stroke-dasharray="2 2"/>`:''}
@@ -227,7 +236,11 @@ Promise.all(['data/preise.json','data/gebiete.geojson','data/gemeinden.geojson',
   const sel=document.getElementById('cat');
   sel.innerHTML=Object.entries(P.kategorien).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
   sel.value=cat; sel.onchange=()=>{cat=sel.value;refresh();};
-  document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.m;refresh();});
+  GY=[...new Set(Object.values(P.gebiete).flatMap(g=>Object.values(g).flatMap(Object.keys)))].sort(); GY0=GY[0]; GY1=GY[GY.length-1]; mode=GY1;
+  const gyr=document.getElementById('gyr'), gd=document.getElementById('gdelta');
+  gyr.min=GY0; gyr.max=GY1; gyr.value=GY1; document.getElementById('gyrl').textContent=GY1; gd.textContent=`Δ ${GY0}→${GY1} anzeigen`;
+  gyr.oninput=()=>{mode=gyr.value;document.getElementById('gyrl').textContent=mode;gd.classList.remove('on');refresh();};
+  gd.onclick=()=>{const on=mode!=='delta';mode=on?'delta':gyr.value;gd.classList.toggle('on',on);refresh();};
   const yr=document.getElementById('yr'), yd=document.getElementById('ydelta');
   yr.oninput=()=>{aYear=yr.value;document.getElementById('yrl').textContent=aYear;aDelta=false;yd.classList.remove('on');refresh();};
   yd.onclick=()=>{aDelta=!aDelta;yd.classList.toggle('on',aDelta);refresh();};
