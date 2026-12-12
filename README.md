@@ -12,6 +12,8 @@ python3 -m http.server 8766
 
 Dann http://localhost:8766 öffnen. Das Storyboard liegt unter `/storyboard/`.
 
+**Online:** https://marcspaeth.github.io/immoatlas/ (Storyboard: https://marcspaeth.github.io/immoatlas/storyboard/). Jeder Push auf `main` veröffentlicht die Seite neu über den Workflow `.github/workflows/pages.yml`; in den Repo-Einstellungen muss unter *Pages* die Quelle „GitHub Actions“ gewählt sein. GitHub-Pages-Seiten sind immer öffentlich erreichbar, auch wenn das Repo privat ist.
+
 ## Aufbau
 
 | Datei | Inhalt |
@@ -48,7 +50,6 @@ Die Skripte wurden aus einem temporären Arbeitsordner heraus ausgeführt; die P
 ## Offene Punkte
 
 1. Historie je Stadtteil aus älteren Wohnungsmarktbarometern
-2. Online stellen (z. B. GitHub Pages)
-3. Kaufpreise Umland, sobald Daten vom Gutachterausschuss vorliegen
-4. Echte Bildschirmaufnahme und Vertonung, 9:16-Fassung
-5. Haltestellennamen, Adresssuche, Gemeindegrenzen ein-/ausblendbar
+2. Kaufpreise Umland, sobald Daten vom Gutachterausschuss vorliegen
+3. Echte Bildschirmaufnahme und Vertonung, 9:16-Fassung
+4. Haltestellennamen, Adresssuche, Gemeindegrenzen ein-/ausblendbar
