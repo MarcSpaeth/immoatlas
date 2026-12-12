@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImmoAtlas Storyboard</title>
+<meta name="claude:search" content="Storyboard für ein 52-sekündiges Erklärvideo im Querformat mit Animatic-Video: zehn Einstellungen einer Bildschirmaufnahme einer Karte mit Miet- und Kaufpreisen in und um München. Jede Einstellung zeigt Standbild, Zeitcode, Aktion auf dem Bildschirm, Text im Bild und Sprechertext. Oben eine Zeitleiste aller Einstellungen, ähnlich einer Shotliste oder einem Drehplan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE working shot list for a screen-recorded explainer: precise, calm
+   IDEA a printed storyboard sheet: frames on paper, timecode and notes under each
+   PICTURE a proportional timeline strip of all ten frames, map orange running through it
+   COLOUR white paper, black ink, map orange #e8590c as the one accent; night: same on deep brown-black
+   TYPE Sofia Sans Condensed 800 for numbers and titles, Instrument Sans for notes
+   LAYOUT title and facts, full-width strip, then frames two per row; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14100d);--ink:light-dark(#151312,#f4efe9);--mute:light-dark(#66605a,#b3aaa1);--line:light-dark(#e4dfda,#352c25);--card:light-dark(#faf8f6,#1d1712);--acc:light-dark(#d9480f,#ff7a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.n,.tc,.fact b{font-family:"Sofia Sans Condensed",Impact,sans-serif;font-weight:800}
+h1{font-size:clamp(36px,5vw,52px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.lead{color:var(--mute);max-width:68ch;margin:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:22px}
+.fact{border-top:3px solid var(--ink);padding-top:8px}
+.fact b{display:block;font-size:30px;line-height:1.05;white-space:nowrap}
+.fact small{color:var(--mute);font-size:13px}
+.anim{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:28px}
+.anim video{width:100%;aspect-ratio:16/9;background:#111;border-radius:6px;border:1px solid var(--line)}
+@media(max-width:760px){.anim{grid-template-columns:minmax(0,1fr)}}
+.strip{display:flex;gap:3px;margin-top:30px;height:110px}
+.strip a{position:relative;flex:none;overflow:hidden;color:#fff;text-decoration:none;background:#111;border-radius:3px}
+.strip a img{width:100%;height:100%;object-fit:cover;object-position:68% 50%;opacity:.8;transition:opacity .2s}
+.strip a:hover img,.strip a:focus-visible img{opacity:1}
+.strip a span{position:absolute;left:6px;top:4px;font:800 20px/1 "Sofia Sans Condensed",sans-serif;text-shadow:0 1px 3px #000}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--acc);margin-top:4px;border-radius:3px}
+.acts{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}
+.acts i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+h2{font-size:32px;line-height:1.05;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:28px 24px}
+.shot{scroll-margin-top:20px}
+.frame{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;aspect-ratio:16/9;background:#111}
+.frame img{width:100%;height:100%;object-fit:cover}
+.ost{position:absolute;left:4%;bottom:7%;max-width:62%;background:#151312;color:#fff;padding:6px 12px;font:700 clamp(14px,1.8vw,19px)/1.25 "Sofia Sans Condensed",sans-serif;border-left:4px solid #ff7a33}
+.head{display:flex;align-items:baseline;gap:12px;margin:12px 0 6px}
+.n{font-size:34px;line-height:1;color:var(--acc)}
+.tc{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dur{color:var(--mute);font-size:13px;white-space:nowrap}
+.title{font-weight:600;margin-left:auto;text-align:right}
+dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}
+dt{color:var(--mute);font-size:13px;padding-top:2px}
+dd{margin:0}
+.vo{font-style:italic}
+.end{display:grid;place-content:center;text-align:center;height:100%;background:#151312;color:#fff;padding:6%}
+.end b{font:800 clamp(30px,4.6vw,54px)/1 "Sofia Sans Condensed",sans-serif}
+.end b span{color:#ff7a33}
+.end small{display:block;margin-top:12px;color:#c9c1b8;font-size:clamp(11px,1.3vw,14px)}
+.notes{border-top:1px solid var(--line)}
+.notes ul{margin:0;padding-left:1.2em;max-width:75ch}
+.notes li{margin:6px 0}
+a{color:var(--acc)}
+@media(max-width:600px){.strip{height:72px}.strip a span{font-size:15px}.title{margin-left:0;text-align:left;width:100%}.head{flex-wrap:wrap}dl{grid-template-columns:minmax(0,1fr)}dt{padding-top:6px}}
+@media(prefers-reduced-motion:reduce){.strip a img{transition:none}}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="wrap">
+    <h1>ImmoAtlas München: was Wohnen wo kostet, in 52 Sekunden</h1>
+    <p class="lead">Storyboard für ein kurzes Erklärvideo als Bildschirmaufnahme der Karte. Die Standbilder sind echte Aufnahmen aus ImmoAtlas, alle Zahlen im Text stammen aus der Karte.</p>
+    <div class="facts">
+      <div class="fact"><b>10</b><small>Einstellungen</small></div>
+      <div class="fact"><b>0:52</b><small>Gesamtlänge</small></div>
+      <div class="fact"><b>16:9</b><small>Bildschirmaufnahme, 1280 × 720</small></div>
+      <div class="fact"><b>2 Akte</b><small>Stadt, dann Umland</small></div>
+    </div>
+    <div class="anim">
+      <video src="ImmoAtlas_Animatic.mp4" controls playsinline preload="metadata" poster="img/s01.jpg"></video>
+      <p class="lead">Animatic: die zehn Standbilder mit langsamem Zoom, Textbalken, Einstellungsnummer und Zeitcode oben rechts, Sprecherstimme als Platzhalter (macOS-Systemstimme). Die Sätze sind auf ihre Einstellungen gekürzt; Einstellung 4 ist dafür eine Sekunde länger, Einstellung 6 eine kürzer.</p>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div class="bar" aria-hidden="true"></div>
+    <div class="axis"><span>0:00</span><span>0:13</span><span>0:26</span><span>0:39</span><span>0:52</span></div>
+    <div class="acts"><span>Einstellung 1–5: Stadt München, Wohnungsmarktbarometer</span><span>Einstellung 6–9: Stadt und Umland, Angebotsmieten 2014–2024</span><span>10: Endkarte</span></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Einstellungen</h2>
+    <div class="grid" id="shots"></div>
+  </div>
+</section>
+
+<section class="band notes">
+  <div class="wrap">
+    <h2>Hinweise für die Aufnahme</h2>
+    <ul>
+      <li>Browserfenster auf 1280 × 720 stellen, Seite über den lokalen Server öffnen (Startkonfiguration „immoatlas“, Port 8766).</li>
+      <li>Zooms langsam fahren (etwa 1,5 s), damit die Kartenkacheln nachladen; vor jeder Einstellung kurz warten, bis die Karte steht.</li>
+      <li>Der Jahresregler in Einstellung 7 wird live von 2014 nach 2024 gezogen, rund 3 s, ein Jahr pro Viertelsekunde.</li>
+      <li>Textbalken im Bild in der Nachbearbeitung setzen; die Werte darin stehen so auch in der Seitenleiste.</li>
+      <li>Quellen im Abspann nennen: Wohnungsmarktbarometer der Stadt München (Basis ImmoScout24-Inserate), Auswertung der Angebotsmieten des Bayerischen Justizministeriums, Karte © OpenStreetMap-Mitwirkende.</li>
+      <li>Angebotspreise, keine Abschlusspreise: im Sprechertext nie „kostet“ ohne „angeboten“ oder „im Schnitt verlangt“ verwenden.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+{
+const S=[
+ {t:'0:00',d:5,img:'s01',title:'Totale: die Stadt in Farbe',ost:'Bestandsmieten 2025: 19,66 € bis 25,53 € je m²',act:'Karte steht auf ganz München, Kennzahl „Miete Bestand“, Jahr 2025. Langsamer Push-in um 5 %.',vo:'Wie viel verlangen Vermieter in München eigentlich, und wo?'},
+ {t:'0:05',d:5,img:'s02',title:'Zoom in die Innenstadt',ost:'Straßen, Postleitzahlen, U- und S-Bahn',act:'Zoom auf Isarvorstadt und Hauptbahnhof bis Stufe 14. PLZ-Nummern und Bahnlinien werden lesbar.',vo:'Jede Straße, jede Postleitzahl, das ganze U- und S-Bahn-Netz.'},
+ {t:'0:10',d:6,img:'s03',title:'PLZ-Suche 80469',ost:'Isarvorstadt: 25,53 € je m², 13,4 % über dem Stadtschnitt',act:'„80469“ ins Suchfeld tippen. Karte springt hin, das Gebiet wird umrandet, die Infobox öffnet sich.',vo:'Postleitzahl eingeben, und man sieht sofort, wo man im Vergleich zur Stadt liegt.'},
+ {t:'0:16',d:6,img:'s04',title:'Umschalten auf Kaufpreise',ost:'Bestandswohnungen: 7.036 € bis 14.904 € je m²',act:'Kennzahl auf „Kauf Bestandswohnung“ wechseln, gleichzeitig zurück auf die Totale zoomen. Die Farben ordnen sich neu.',vo:'Kaufpreise: 7000 bis knapp 15000 Euro je Quadratmeter.'},
+ {t:'0:22',d:5,img:'s05',title:'Veränderung 2024 auf 2025',ost:'Kaufpreise 2024 → 2025: von −7,9 % (Berg am Laim) bis +10,1 % (Au-Haidhausen)',act:'Ansicht „Δ 24→25“ antippen. Grün fällt, Rot steigt.',vo:'Und wo die Preise im letzten Jahr gestiegen oder gefallen sind.'},
+ {t:'0:27',d:4,img:'s06',title:'Raus ins Umland, 2014',ost:'Angebotsmieten 2014: 7,86 € bis 15,13 € je m²',act:'Kennzahl „Angebotsmiete Stadt + Umland“, Regler auf 2014. Herauszoomen, bis die Gemeinden rund um München sichtbar sind.',vo:'Jetzt das Umland, und zehn Jahre zurück.'},
+ {t:'0:31',d:5,img:'s07',title:'Zehn Jahre im Zeitraffer',ost:'2024: 11,95 € bis 22,00 € je m²; 53 von 92 Gemeinden über Münchens Wert von 2014 (15,13 €)',act:'Jahresregler live von 2014 nach 2024 ziehen. Die Karte färbt sich Jahr für Jahr dunkler.',vo:'Heute liegt mehr als jede zweite Gemeinde über München 2014.'},
+ {t:'0:36',d:7,img:'s08',title:'Beispiel Unterhaching',ost:'Unterhaching: 18,95 € je m², 13,9 % unter München, +51,6 % seit 2014',act:'„82008“ suchen, auf den Süden zoomen. Seitenleiste zeigt die Jahresreihe 2014 bis 2024 mit Münchner Vergleichswerten.',vo:'Unterhaching: 14 Prozent unter München, aber die Hälfte teurer als 2014.'},
+ {t:'0:43',d:5,img:'s09',title:'Wo es am stärksten stieg',ost:'Anstieg 2014 → 2024: +28 % bis +127 %',act:'„Δ 2014→2024 anzeigen“ antippen, Totale. Kurz auf dem roten Ausreißer im Südosten halten.',vo:'Überall mindestens ein Viertel mehr, mancherorts mehr als doppelt so viel.'},
+ {t:'0:48',d:4,img:null,title:'Endkarte',ost:null,act:'Schwarz, Logo und Quellen einblenden. Musik läuft aus.',vo:'Immo-Atlas. Wo Wohnen in München was kostet.'}
+];
+const total=S.reduce((a,s)=>a+s.d,0);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const endFrame='<div class="end"><b>Immo<span>Atlas</span> München</b><small>Daten: Wohnungsmarktbarometer München (ImmoScout24-Inserate) · Angebotsmieten Bayern, StMJ · Karte © OpenStreetMap-Mitwirkende</small></div>';
+document.getElementById('strip').innerHTML=S.map((s,i)=>`<a href="#e${i+1}" style="width:calc(${(s.d/total*100).toFixed(3)}% - 3px)" aria-label="Einstellung ${i+1}, ${esc(s.title)}">${s.img?`<img src="img/${s.img}.jpg" alt="">`:'<div style="width:100%;height:100%;background:#151312"></div>'}<span>${i+1}</span></a>`).join('');
+const end=t=>{const [m,s]=t.split(':').map(Number);return m*60+s;};
+const fmt=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
+document.getElementById('shots').innerHTML=S.map((s,i)=>`
+ <article class="shot" id="e${i+1}">
+  <div class="frame">${s.img?`<img src="img/${s.img}.jpg" alt="Standbild ${i+1}: ${esc(s.title)}" loading="lazy">`:endFrame}${s.ost?`<div class="ost">${esc(s.ost)}</div>`:''}</div>
+  <div class="head"><span class="n">${i+1}</span><span class="tc">${s.t}–${fmt(end(s.t)+s.d)}</span><span class="dur">${s.d} s</span><span class="title">${esc(s.title)}</span></div>
+  <dl><dt>Bildschirm</dt><dd>${esc(s.act)}</dd>${s.ost?`<dt>Text im Bild</dt><dd>${esc(s.ost)}</dd>`:''}<dt>Sprecher</dt><dd class="vo">„${esc(s.vo)}“</dd></dl>
+ </article>`).join('');
+}
+</script>
+</body>
+</html>

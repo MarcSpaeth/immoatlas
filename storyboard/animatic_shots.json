@@ -1,0 +1,72 @@
+[
+ {
+  "d": 5,
+  "img": "s01",
+  "ost": "Bestandsmieten 2025: 19,66 € bis 25,53 € je m²",
+  "vo": "Wie viel verlangen Vermieter in München eigentlich, und wo?",
+  "t": 0
+ },
+ {
+  "d": 5,
+  "img": "s02",
+  "ost": "Straßen, Postleitzahlen, U- und S-Bahn",
+  "vo": "Jede Straße, jede Postleitzahl, das ganze U- und S-Bahn-Netz.",
+  "t": 5
+ },
+ {
+  "d": 6,
+  "img": "s03",
+  "ost": "Isarvorstadt: 25,53 € je m², 13,4 % über dem Stadtschnitt",
+  "vo": "Postleitzahl eingeben, und man sieht sofort, wo man im Vergleich zur Stadt liegt.",
+  "t": 10
+ },
+ {
+  "d": 6,
+  "img": "s04",
+  "ost": "Bestandswohnungen: 7.036 € bis 14.904 € je m²",
+  "vo": "Kaufpreise: 7000 bis knapp 15000 Euro je Quadratmeter.",
+  "t": 16
+ },
+ {
+  "d": 5,
+  "img": "s05",
+  "ost": "Kaufpreise 2024 → 2025: von −7,9 % (Berg am Laim) bis +10,1 % (Au-Haidhausen)",
+  "vo": "Und wo die Preise im letzten Jahr gestiegen oder gefallen sind.",
+  "t": 22
+ },
+ {
+  "d": 4,
+  "img": "s06",
+  "ost": "Angebotsmieten 2014: 7,86 € bis 15,13 € je m²",
+  "vo": "Jetzt das Umland, und zehn Jahre zurück.",
+  "t": 27
+ },
+ {
+  "d": 5,
+  "img": "s07",
+  "ost": "2024: 11,95 € bis 22,00 € je m²; 53 von 92 Gemeinden über Münchens Wert von 2014 (15,13 €)",
+  "vo": "Heute liegt mehr als jede zweite Gemeinde über München 2014.",
+  "t": 31
+ },
+ {
+  "d": 7,
+  "img": "s08",
+  "ost": "Unterhaching: 18,95 € je m², 13,9 % unter München, +51,6 % seit 2014",
+  "vo": "Unterhaching: 14 Prozent unter München, aber die Hälfte teurer als 2014.",
+  "t": 36
+ },
+ {
+  "d": 5,
+  "img": "s09",
+  "ost": "Anstieg 2014 → 2024: +28 % bis +127 %",
+  "vo": "Überall mindestens ein Viertel mehr, mancherorts mehr als doppelt so viel.",
+  "t": 43
+ },
+ {
+  "d": 4,
+  "img": null,
+  "ost": null,
+  "vo": "Immo-Atlas. Wo Wohnen in München was kostet.",
+  "t": 48
+ }
+]

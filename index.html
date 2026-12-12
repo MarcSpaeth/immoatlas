@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImmoAtlas München</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b70;--line:#e3e3e6;--acc:#b3261e}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--fg)}
+  #app{display:grid;grid-template-columns:340px 1fr;height:100%}
+  #side{overflow:auto;border-right:1px solid var(--line);padding:16px 18px;background:var(--bg)}
+  #map{height:100%}
+  h1{font-size:20px;margin:0 0 2px;letter-spacing:-.01em}
+  .sub{color:var(--mut);font-size:12px;margin-bottom:14px}
+  label.f{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:12px 0 4px}
+  select,input[type=text]{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+  .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .seg button{flex:1;border:0;background:#fff;padding:6px 4px;font:inherit;font-size:13px;cursor:pointer}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--fg);color:#fff}
+  .chk{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+  .chk label{display:flex;gap:5px;align-items:center;cursor:pointer}
+  #legend{margin-top:14px}
+  .bar{display:flex;height:10px;border-radius:3px;overflow:hidden}
+  .bar i{flex:1}
+  .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px;font-variant-numeric:tabular-nums}
+  #info{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  #info h2{font-size:16px;margin:0 0 2px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px;margin-top:8px}
+  th,td{padding:4px 2px;text-align:right;border-bottom:1px solid var(--line)}
+  td+td{white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{font-weight:500;color:var(--mut);font-size:11px}
+  .up{color:#b3261e}.dn{color:#1b7f3b}
+  .hint{color:var(--mut);font-size:12px}
+  .src{margin-top:18px;font-size:11px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
+  .src a{color:inherit}
+  .plzlbl{background:none;border:0;box-shadow:none;font-size:10px;font-weight:600;color:#333;text-shadow:0 0 3px #fff,0 0 3px #fff}
+  .plzlbl:before{display:none}
+  .leaflet-tooltip.tt{font-size:12px}
+  svg.chart text{font-size:10px;fill:var(--mut)}
+  @media (max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:55% 45%}#side{order:2;border-right:0;border-top:1px solid var(--line)}#map{order:1}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>ImmoAtlas München</h1>
+    <div class="sub">Angebotspreise je m² in Stadt und Umland</div>
+
+    <label class="f">Kennzahl</label>
+    <select id="cat"></select>
+
+    <label class="f">Ansicht</label>
+    <div class="seg" id="mode">
+      <button data-m="2024">2024</button><button data-m="2025" class="on">2025</button><button data-m="delta">Δ 24→25</button>
+    </div>
+    <div id="yearbox" style="display:none">
+      <div style="display:flex;gap:10px;align-items:center">
+        <input type="range" id="yr" min="2014" max="2024" step="1" value="2024" style="flex:1">
+        <b id="yrl" style="font-variant-numeric:tabular-nums;width:38px">2024</b>
+      </div>
+      <div class="seg" style="margin-top:6px"><button id="ydelta">Δ 2014→2024 anzeigen</button></div>
+    </div>
+
+    <label class="f">PLZ suchen</label>
+    <input type="text" id="q" placeholder="z. B. 80469" inputmode="numeric" maxlength="5">
+
+    <label class="f">Ebenen</label>
+    <div class="chk">
+      <label><input type="checkbox" id="lU" checked> U-Bahn</label>
+      <label><input type="checkbox" id="lS" checked> S-Bahn</label>
+      <label><input type="checkbox" id="lP" checked> PLZ-Grenzen</label>
+    </div>
+
+    <div id="legend"></div>
+    <div id="info"><p class="hint">Gebiet oder PLZ auf der Karte anklicken.</p></div>
+    <div id="trend"></div>
+
+    <div class="src">
+      <b>Stadt München, fünf Kennzahlen:</b> Landeshauptstadt München, Referat für Stadtplanung und Bauordnung, <a href="https://stadt.muenchen.de/infos/wohnungsmarktbeobachtung-muenchen.html" target="_blank" rel="noopener">Wohnungsmarktbarometer</a> 2024, 2025 und 1. Halbjahr 2026; Datenbasis Inserate auf ImmoScout24. Teilgebiete aus Stadtbezirksteilen (Geoportal München) genähert.<br>
+      <b>Angebotsmiete Stadt + Umland:</b> Bayerisches Staatsministerium der Justiz, <a href="https://www.justiz.bayern.de/ministerium/gesetzgebung/" target="_blank" rel="noopener">Auswertung der Angebotsmieten in Bayern</a> (Gutachten zur Mieterschutzverordnung), Jahresmittel je Gemeinde. 2014–2019 und 2020–2024 stammen aus zwei Auswertungen mit unterschiedlicher Methode.<br>
+      Alle Werte sind Angebotspreise, keine Abschlusspreise; Mieten nettokalt. Kaufpreise je Umlandgemeinde sind nicht frei veröffentlicht.<br>
+      <b>PLZ, Gemeindegrenzen, Bahnnetz, Karte:</b> © OpenStreetMap-Mitwirkende (ODbL).
+    </div>
+  </aside>
+  <div id="map"></div>
+</div>
+
+<script>
+const isKauf = c => c.startsWith('kauf');
+const fmtE = (v,c) => isKauf(c) ? Math.round(v).toLocaleString('de-DE')+' €' : v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const fmtP = v => (v>0?'+':'')+v.toLocaleString('de-DE',{maximumFractionDigits:1})+' %';
+const SEQ = ['#fff5eb','#fee6ce','#fdd0a2','#fdae6b','#fd8d3c','#f16913','#d94801','#a63603','#7f2704'];
+const DIV = ['#1a9850','#66bd63','#a6d96a','#d9ef8b','#fee08b','#fdae61','#f46d43','#d73027'];
+const ANG = 'miete_angebot', Y0='2014', Y1='2024';
+
+let P, gebLayer, gemLayer, plzLayer, plzLabels, transit={U:null,S:null};
+let cat='miete_wieder', mode='2025', aYear='2024', aDelta=false;
+let selected=null; // {t:'geb',id} | {t:'gem',f}
+let gebFeatures, gemFeatures, plzFeatures, BR;
+
+const map = L.map('map',{zoomControl:true}).setView([48.137,11.575],11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'}).addTo(map);
+map.createPane('gem'); map.getPane('gem').style.zIndex=340;
+map.createPane('geb'); map.getPane('geb').style.zIndex=350;
+map.createPane('plz'); map.getPane('plz').style.zIndex=420;
+map.createPane('rail'); map.getPane('rail').style.zIndex=440;
+
+const isAng = () => cat===ANG;
+const seriesVal = (s) => { if(!s) return null; if(aDelta) return (s[Y0]&&s[Y1])?(s[Y1]/s[Y0]-1)*100:null; return s[aYear] ?? null; };
+function valGeb(a){
+  if(isAng()) return seriesVal(P.stadt[ANG]);
+  const d=P.gebiete[a]?.[cat]; if(!d) return null;
+  if(mode==='delta') return (d['2024']&&d['2025'])? (d['2025'].v/d['2024'].v-1)*100 : null;
+  return d[mode]?.v ?? null;
+}
+const valGem = f => isAng() ? seriesVal(f.properties.miete) : null;
+const isDelta = () => isAng()?aDelta:mode==='delta';
+
+function breaks(){
+  let vs=Object.keys(P.gebiete).map(valGeb);
+  if(isAng()) vs=vs.concat(gemFeatures.map(valGem));
+  vs=vs.filter(v=>v!=null).sort((a,b)=>a-b);
+  if(isDelta()){
+    if(isAng()){const lo=vs[0],hi=vs[vs.length-1],s=[];for(let i=1;i<DIV.length;i++)s.push(lo+(hi-lo)*i/DIV.length);return {b:s,c:DIV,min:lo,max:hi};}
+    const m=Math.max(...vs.map(Math.abs),1);const s=[];for(let i=1;i<DIV.length;i++)s.push(-m+2*m*i/DIV.length);return {b:s,c:DIV,min:-m,max:m};
+  }
+  const b=[];for(let i=1;i<SEQ.length;i++)b.push(vs[Math.floor(i*vs.length/SEQ.length)]);
+  return {b,c:SEQ,min:vs[0],max:vs[vs.length-1]};
+}
+function color(v){if(v==null)return null;let i=0;while(i<BR.b.length&&v>=BR.b[i])i++;return BR.c[i];}
+const op = () => map.getZoom()>=14?.3:map.getZoom()>=13?.45:.62;
+function styleGeb(f){
+  const sel = selected?.t==='geb' && f.properties.gebiet===selected.id;
+  const c=color(valGeb(f.properties.gebiet));
+  return {pane:'geb',fillColor:c||'#ccc',fillOpacity:op(),color:isAng()?(c||'#ccc'):(sel?'#111':'#fff'),weight:isAng()?0:(sel?2.2:.6),opacity:1};
+}
+function styleGem(f){
+  const sel = selected?.t==='gem' && selected.f===f;
+  const c=color(valGem(f));
+  return {pane:'gem',fillColor:c||'#bbb',fillOpacity:c?op():.18,color:sel?'#111':'#777',weight:sel?2.2:.7,opacity:.8};
+}
+const fmtV = v => v==null?'–':isDelta()?fmtP(v):fmtE(v,cat)+'/m²';
+function legend(){
+  const lab=v=>isDelta()?fmtP(v):fmtE(v,cat);
+  const when=isAng()?(aDelta?`Veränderung ${Y0}→${Y1}`:aYear):(mode==='delta'?'Veränderung 2024→2025':mode);
+  document.getElementById('legend').innerHTML=`<label class="f" style="margin-top:0">${P.kategorien[cat]} · ${when} ${isKauf(cat)?'(€/m²)':'(€/m² nettokalt)'}</label>
+    <div class="bar">${BR.c.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+    <div class="ticks"><span>${lab(BR.min)}</span><span>${lab(BR.max)}</span></div>
+    ${isAng()?'':'<div class="hint" style="margin-top:6px">Umland grau: für diese Kennzahl gibt es nur Stadtdaten. Kennzahl „Angebotsmiete Stadt + Umland“ zeigt die Gemeinden.</div>'}`;
+}
+function refresh(){
+  document.getElementById('mode').style.display=isAng()?'none':'flex';
+  document.getElementById('yearbox').style.display=isAng()?'block':'none';
+  BR=breaks(); gebLayer.setStyle(styleGeb); gemLayer.setStyle(styleGem); legend(); renderInfo(); trend();
+}
+
+let lastPlz=null;
+function select(s,plz){selected=s;lastPlz=plz||null;gebLayer.setStyle(styleGeb);gemLayer.setStyle(styleGem);renderInfo();trend();}
+function renderInfo(){
+  const el=document.getElementById('info');
+  if(!selected){el.innerHTML='<p class="hint">Gebiet, Gemeinde oder PLZ auf der Karte anklicken.</p>';return;}
+  const pre=lastPlz?`<div class="hint">PLZ ${lastPlz} liegt (überwiegend) in</div>`:'';
+  if(selected.t==='gem'){
+    const p=selected.f.properties, s=p.miete, ks=Object.keys(s);
+    const mu=P.stadt[ANG];
+    if(!ks.length){el.innerHTML=`${pre}<h2>${p.name}</h2><p class="hint">${p.gemeindefrei?'Gemeindefreies Gebiet (Wald/See), keine Mietdaten.':'Keine Mietdaten verfügbar.'}</p>`;return;}
+    const last=s[Y1], rel=last&&mu[Y1]?(last/mu[Y1]-1)*100:null, gr=s[Y0]&&last?(last/s[Y0]-1)*100:null;
+    el.innerHTML=`${pre}<h2>${p.name}</h2>
+      <div class="hint">Angebotsmiete ${Y1}: <b>${fmtE(last,ANG)}/m²</b>${rel!=null?` · ${fmtP(rel)} gegenüber der Stadt München (${fmtE(mu[Y1],ANG)})`:''}${gr!=null?` · seit ${Y0} ${fmtP(gr)}`:''}</div>
+      <table><tr><th>Jahr</th><th>€/m²</th><th>Inserate</th><th>München</th></tr>
+      ${ks.slice().reverse().map(k=>`<tr><td>${k}</td><td><b>${fmtE(s[k],ANG)}</b></td><td>${p.n?.[k]??'–'}</td><td>${mu[k]?fmtE(mu[k],ANG):'–'}</td></tr>`).join('')}</table>
+      <div class="hint" style="margin-top:6px">Kaufpreise und die übrigen Kennzahlen sind für Umlandgemeinden nicht frei veröffentlicht. Bei wenigen Inseraten schwanken die Werte stark.</div>`;
+    return;
+  }
+  const a=selected.id, g=P.gebiete[a];
+  const cats=Object.keys(P.kategorien).filter(c=>c!==ANG);
+  const rows=cats.map(c=>{const x=g[c],v4=x['2024'],v5=x['2025'];const d=v4&&v5?(v5.v/v4.v-1)*100:null;
+    return `<tr><td>${P.kategorien[c]}</td><td>${v4?fmtE(v4.v,c):'–'}</td><td><b>${v5?fmtE(v5.v,c):'–'}</b></td><td class="${d>0?'up':'dn'}">${d==null?'':fmtP(d)}</td></tr>`}).join('');
+  const rc=isAng()?'miete_wieder':cat, st=P.stadt[rc]['2025'], me=g[rc]['2025']?.v, rel=me&&st?(me/st-1)*100:null;
+  el.innerHTML=`${pre}<h2>${a}</h2>
+    ${rel!=null?`<div class="hint">${P.kategorien[rc]} 2025: ${fmtP(rel)} gegenüber dem Stadtschnitt (${fmtE(st,rc)})</div>`:''}
+    <table><tr><th>€ je m²</th><th>2024</th><th>2025</th><th>Δ</th></tr>${rows}</table>
+    <div class="hint" style="margin-top:6px">Anzahl Inserate 2025 (${P.kategorien[rc]}): ${g[rc]['2025']?.n?.toLocaleString('de-DE') ?? '–'}${isAng()?'<br>Die Angebotsmiete aus der Bayern-Auswertung gibt es nur für die Stadt als Ganzes, nicht je Stadtteil.':''}</div>`;
+}
+function trend(){
+  const s=P.stadt[cat], ks=Object.keys(s), vs=ks.map(k=>s[k]);
+  let sel=null, selName='';
+  if(isAng() && selected?.t==='gem' && Object.keys(selected.f.properties.miete).length){sel=selected.f.properties.miete;selName=selected.f.properties.name;}
+  if(!isAng() && selected?.t==='geb'){const g=P.gebiete[selected.id][cat];sel={};for(const k in g)sel[k]=g[k].v;selName=selected.id;}
+  const all=vs.concat(sel?Object.values(sel):[]);
+  const W=300,H=130,pl=44,pr=8,pt=10,pb=22,mn=Math.min(...all)*.95,mx=Math.max(...all)*1.03;
+  const x=i=>pl+i*(W-pl-pr)/(ks.length-1), y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));
+  const line=(o,col)=>{const a=[];ks.forEach((k,i)=>{if(o[k]!=null)a.push([x(i),y(o[k]),k,o[k]]);});
+    return `<polyline points="${a.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="${col}" stroke-width="2"/>`+a.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${col}"><title>${p[2]}: ${fmtE(p[3],cat)}</title></circle>`).join('');};
+  const ticks=[mn,(mn+mx)/2,mx].map(v=>`<text x="${pl-4}" y="${y(v)+3}" text-anchor="end">${isKauf(cat)?Math.round(v/100)/10+'k':v.toFixed(0)}</text><line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#eee"/>`).join('');
+  const step=ks.length>9?2:1;
+  const note=isAng()?'Bruch 2019/2020: zwei Auswertungen mit anderer Methode.':'2021 Kaufpreise mit Methodenwechsel.'+(sel?' Teilgebiete nur 2024/25.':'');
+  document.getElementById('trend').innerHTML=`<label class="f">Entwicklung ${P.kategorien[cat]} (€/m²)</label>
+  <svg class="chart" viewBox="0 0 ${W} ${H}" width="100%">${ticks}
+   ${isAng()?`<line x1="${(x(5)+x(6))/2}" x2="${(x(5)+x(6))/2}" y1="${pt}" y2="${H-pb}" stroke="#bbb" stroke-dasharray="2 2"/>`:''}
+   ${line(s,'#1d1d1f')}${sel?line(sel,'#b3261e'):''}
+   ${ks.map((k,i)=>i%step?'':`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${k.replace('20','’').replace(' H1','/1')}</text>`).join('')}</svg>
+  <div class="hint">Schwarz: Stadt München gesamt${sel?` · Rot: ${selName}`:''}. ${note}</div>`;
+}
+
+// geometry helpers
+function inRing(pt,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const[xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c;}return c;}
+function inFeat(pt,f){return f.geometry.coordinates.some(p=>inRing(pt,p[0])&&!p.slice(1).some(h=>inRing(pt,h)));}
+function centroid(f){let best=null,ba=0;for(const p of f.geometry.coordinates){const r=p[0];let a=0,cx=0,cy=0;for(let i=0,j=r.length-1;i<r.length;j=i++){const k=r[j][0]*r[i][1]-r[i][0]*r[j][1];a+=k;cx+=(r[j][0]+r[i][0])*k;cy+=(r[j][1]+r[i][1])*k;}if(Math.abs(a)>ba){ba=Math.abs(a);best=[cx/(3*a),cy/(3*a)];}}return best;}
+const gebietOf = pt => gebFeatures.find(f=>inFeat(pt,f))?.properties.gebiet ?? null;
+const gemOf = pt => gemFeatures.find(f=>!f.properties.gemeindefrei&&inFeat(pt,f)) ?? null;
+function selectPlz(f){
+  const p=f.properties;
+  if(p.gebiet) select({t:'geb',id:p.gebiet},p.plz);
+  else if(p.gem) select({t:'gem',f:p.gem},p.plz);
+  else {selected=null;document.getElementById('info').innerHTML=`<h2>PLZ ${p.plz}</h2><p class="hint">Keine Gemeinde mit Daten zugeordnet.</p>`;}
+}
+
+Promise.all(['data/preise.json','data/gebiete.geojson','data/gemeinden.geojson','data/plz.geojson','data/transit.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([preise,geb,gem,plz,tr])=>{
+  P=preise; gebFeatures=geb.features; gemFeatures=gem.features; plzFeatures=plz.features;
+  const sel=document.getElementById('cat');
+  sel.innerHTML=Object.entries(P.kategorien).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  sel.value=cat; sel.onchange=()=>{cat=sel.value;refresh();};
+  document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.m;refresh();});
+  const yr=document.getElementById('yr'), yd=document.getElementById('ydelta');
+  yr.oninput=()=>{aYear=yr.value;document.getElementById('yrl').textContent=aYear;aDelta=false;yd.classList.remove('on');refresh();};
+  yd.onclick=()=>{aDelta=!aDelta;yd.classList.toggle('on',aDelta);refresh();};
+  BR=breaks();
+  gemLayer=L.geoJSON(gem,{style:styleGem,onEachFeature:(f,l)=>{
+    l.bindTooltip(()=>`<b>${f.properties.name}</b><br>${isAng()?fmtV(valGem(f)):'<span style="color:#888">Umland · Kennzahl „Angebotsmiete Stadt + Umland“ wählen</span>'}`,{sticky:true,className:'tt'});
+    l.on('click',()=>select({t:'gem',f}));
+  }}).addTo(map);
+  gebLayer=L.geoJSON(geb,{style:styleGeb,onEachFeature:(f,l)=>{
+    l.bindTooltip(()=>`<b>${isAng()?'Stadt München':f.properties.gebiet}</b><br>${fmtV(valGeb(f.properties.gebiet))}`,{sticky:true,className:'tt'});
+    l.on('click',()=>select({t:'geb',id:f.properties.gebiet}));
+  }}).addTo(map);
+  // PLZ
+  plzFeatures.forEach(f=>{const p=f.properties;p.c=centroid(f);p.gebiet=gebietOf(p.c);p.gem=p.gebiet?null:gemOf(p.c);});
+  plzLayer=L.geoJSON(plz,{pane:'plz',style:{color:'#3a3a3a',weight:1,opacity:.55,fill:true,fillOpacity:0,dashArray:'3 3'},onEachFeature:(f,l)=>{
+    const p=f.properties;
+    l.bindTooltip(()=>`PLZ <b>${p.plz}</b><br>${p.gebiet||(p.gem?p.gem.properties.name:'–')}${p.gem&&isAng()?' · '+fmtV(valGem(p.gem)):''}`,{sticky:true,className:'tt'});
+    l.on('click',e=>{L.DomEvent.stop(e);selectPlz(f);});
+  }}).addTo(map);
+  plzLabels=L.layerGroup(plzFeatures.map(f=>L.tooltip({permanent:true,direction:'center',className:'plzlbl',interactive:false}).setLatLng([f.properties.c[1],f.properties.c[0]]).setContent(f.properties.plz)));
+  const lblToggle=()=>{const on=document.getElementById('lP').checked&&map.getZoom()>=12;on?plzLabels.addTo(map):plzLabels.remove();};
+  map.on('zoomend',()=>{lblToggle();gebLayer.setStyle(styleGeb);gemLayer.setStyle(styleGem);}); lblToggle();
+  // Transit
+  for(const k of ['U','S']){
+    transit[k]=L.geoJSON({type:'FeatureCollection',features:tr.features.filter(f=>f.properties.kind===k)},{pane:'rail',
+      style:f=>({color:f.properties.color,weight:k==='U'?3.2:2.6,opacity:.9}),
+      onEachFeature:(f,l)=>l.bindTooltip(f.properties.ref,{sticky:true,className:'tt'})}).addTo(map);
+  }
+  document.getElementById('lU').onchange=e=>e.target.checked?transit.U.addTo(map):transit.U.remove();
+  document.getElementById('lS').onchange=e=>e.target.checked?transit.S.addTo(map):transit.S.remove();
+  document.getElementById('lP').onchange=e=>{e.target.checked?plzLayer.addTo(map):plzLayer.remove();lblToggle();};
+  // PLZ search
+  document.getElementById('q').oninput=e=>{
+    const v=e.target.value.trim(); if(v.length<5)return;
+    const f=plzFeatures.find(f=>f.properties.plz===v);
+    if(!f){document.getElementById('info').innerHTML=`<p class="hint">PLZ ${v} liegt nicht im Kartenausschnitt Großraum München.</p>`;return;}
+    map.fitBounds(L.geoJSON(f).getBounds(),{maxZoom:14});
+    selectPlz(f);
+  };
+  refresh();
+}).catch(err=>{document.getElementById('info').innerHTML='<p class="hint">Daten konnten nicht geladen werden. Seite über einen lokalen Server öffnen (nicht per Doppelklick).</p>';console.error(err);});
+</script>
+</body>
+</html>
