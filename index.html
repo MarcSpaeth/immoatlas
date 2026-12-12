@@ -41,6 +41,8 @@
   .plzlbl{background:none;border:0;box-shadow:none;font-size:10px;font-weight:600;color:#333;text-shadow:0 0 3px #fff,0 0 3px #fff}
   .plzlbl:before{display:none}
   .leaflet-tooltip.tt{font-size:12px}
+  #qform{margin:0}
+  #qhint{margin-top:4px;font-size:11px}
   svg.chart text{font-size:10px;fill:var(--mut)}
   @media (max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:55% 45%}#side{order:2;border-right:0;border-top:1px solid var(--line)}#map{order:1}}
 </style>
@@ -66,14 +68,16 @@
       <div class="seg" style="margin-top:6px"><button id="ydelta">Δ 2014→2024 anzeigen</button></div>
     </div>
 
-    <label class="f">PLZ suchen</label>
-    <input type="text" id="q" placeholder="z. B. 80469" inputmode="numeric" maxlength="5">
+    <label class="f">PLZ oder Adresse suchen</label>
+    <form id="qform"><input type="text" id="q" placeholder="z. B. 80469 oder Leopoldstraße 10" autocomplete="off" enterkeyhint="search"></form>
+    <div class="hint" id="qhint">PLZ werden lokal gesucht. Adressen (mit Enter) werden an OpenStreetMap/Nominatim gesendet.</div>
 
     <label class="f">Ebenen</label>
     <div class="chk">
       <label><input type="checkbox" id="lU" checked> U-Bahn</label>
       <label><input type="checkbox" id="lS" checked> S-Bahn</label>
       <label><input type="checkbox" id="lP" checked> PLZ-Grenzen</label>
+      <label><input type="checkbox" id="lG" checked> Gemeinden</label>
     </div>
 
     <div id="legend"></div>
@@ -84,7 +88,7 @@
       <b>Stadt München, fünf Kennzahlen:</b> Landeshauptstadt München, Referat für Stadtplanung und Bauordnung, <a href="https://stadt.muenchen.de/infos/wohnungsmarktbeobachtung-muenchen.html" target="_blank" rel="noopener">Wohnungsmarktbarometer</a> 2024, 2025 und 1. Halbjahr 2026; Datenbasis Inserate auf ImmoScout24. Teilgebiete aus Stadtbezirksteilen (Geoportal München) genähert.<br>
       <b>Angebotsmiete Stadt + Umland:</b> Bayerisches Staatsministerium der Justiz, <a href="https://www.justiz.bayern.de/ministerium/gesetzgebung/" target="_blank" rel="noopener">Auswertung der Angebotsmieten in Bayern</a> (Gutachten zur Mieterschutzverordnung), Jahresmittel je Gemeinde. 2014–2019 und 2020–2024 stammen aus zwei Auswertungen mit unterschiedlicher Methode.<br>
       Alle Werte sind Angebotspreise, keine Abschlusspreise; Mieten nettokalt. Kaufpreise je Umlandgemeinde sind nicht frei veröffentlicht.<br>
-      <b>PLZ, Gemeindegrenzen, Bahnnetz, Karte:</b> © OpenStreetMap-Mitwirkende (ODbL).
+      <b>PLZ, Gemeindegrenzen, Bahnnetz, Haltestellen, Karte:</b> © OpenStreetMap-Mitwirkende (ODbL). Adresssuche über <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a>.
     </div>
   </aside>
   <div id="map"></div>
@@ -98,7 +102,7 @@ const SEQ = ['#fff5eb','#fee6ce','#fdd0a2','#fdae6b','#fd8d3c','#f16913','#d9480
 const DIV = ['#1a9850','#66bd63','#a6d96a','#d9ef8b','#fee08b','#fdae61','#f46d43','#d73027'];
 const ANG = 'miete_angebot', Y0='2014', Y1='2024';
 
-let P, gebLayer, gemLayer, plzLayer, plzLabels, transit={U:null,S:null};
+let P, gebLayer, gemLayer, plzLayer, plzLabels, transit={U:null,S:null}, stations={U:null,S:null}, addrMarker=null;
 let cat='miete_wieder', mode='2025', aYear='2024', aDelta=false;
 let selected=null; // {t:'geb',id} | {t:'gem',f}
 let gebFeatures, gemFeatures, plzFeatures, BR;
@@ -110,6 +114,7 @@ map.createPane('gem'); map.getPane('gem').style.zIndex=340;
 map.createPane('geb'); map.getPane('geb').style.zIndex=350;
 map.createPane('plz'); map.getPane('plz').style.zIndex=420;
 map.createPane('rail'); map.getPane('rail').style.zIndex=440;
+map.createPane('stn'); map.getPane('stn').style.zIndex=450;
 
 const isAng = () => cat===ANG;
 const seriesVal = (s) => { if(!s) return null; if(aDelta) return (s[Y0]&&s[Y1])?(s[Y1]/s[Y0]-1)*100:null; return s[aYear] ?? null; };
@@ -222,7 +227,7 @@ function selectPlz(f){
   else {selected=null;document.getElementById('info').innerHTML=`<h2>PLZ ${p.plz}</h2><p class="hint">Keine Gemeinde mit Daten zugeordnet.</p>`;}
 }
 
-Promise.all(['data/preise.json','data/gebiete.geojson','data/gemeinden.geojson','data/plz.geojson','data/transit.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([preise,geb,gem,plz,tr])=>{
+Promise.all(['data/preise.json','data/gebiete.geojson','data/gemeinden.geojson','data/plz.geojson','data/transit.geojson','data/stations.geojson'].map(u=>fetch(u).then(r=>r.json()))).then(([preise,geb,gem,plz,tr,stn])=>{
   P=preise; gebFeatures=geb.features; gemFeatures=gem.features; plzFeatures=plz.features;
   const sel=document.getElementById('cat');
   sel.innerHTML=Object.entries(P.kategorien).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
@@ -256,16 +261,51 @@ Promise.all(['data/preise.json','data/gebiete.geojson','data/gemeinden.geojson',
       style:f=>({color:f.properties.color,weight:k==='U'?3.2:2.6,opacity:.9}),
       onEachFeature:(f,l)=>l.bindTooltip(f.properties.ref,{sticky:true,className:'tt'})}).addTo(map);
   }
-  document.getElementById('lU').onchange=e=>e.target.checked?transit.U.addTo(map):transit.U.remove();
-  document.getElementById('lS').onchange=e=>e.target.checked?transit.S.addTo(map):transit.S.remove();
+  // Haltestellen: Punkte ab Zoom 13, Name im Tooltip, an die U-/S-Checkboxen gekoppelt
+  for(const k of ['U','S']){
+    stations[k]=L.layerGroup(stn.features.filter(f=>f.properties.kind===k).map(f=>{const p=f.properties;
+      return L.circleMarker([f.geometry.coordinates[1],f.geometry.coordinates[0]],{pane:'stn',radius:k==='U'?4:4.5,color:k==='U'?'#0065ae':'#408335',weight:2,fillColor:'#fff',fillOpacity:1})
+        .bindTooltip(`<b>${p.name}</b><br><span style="color:#888">${p.lines.join(' · ')}</span>`,{className:'tt',direction:'top',offset:[0,-4]});}));
+  }
+  const stnToggle=()=>{for(const k of ['U','S']){const on=document.getElementById('l'+k).checked&&map.getZoom()>=13;on?stations[k].addTo(map):stations[k].remove();}};
+  map.on('zoomend',stnToggle); stnToggle();
+  document.getElementById('lU').onchange=e=>{e.target.checked?transit.U.addTo(map):transit.U.remove();stnToggle();};
+  document.getElementById('lS').onchange=e=>{e.target.checked?transit.S.addTo(map):transit.S.remove();stnToggle();};
   document.getElementById('lP').onchange=e=>{e.target.checked?plzLayer.addTo(map):plzLayer.remove();lblToggle();};
+  document.getElementById('lG').onchange=e=>e.target.checked?gemLayer.addTo(map):gemLayer.remove();
   // PLZ search
   document.getElementById('q').oninput=e=>{
-    const v=e.target.value.trim(); if(v.length<5)return;
+    const v=e.target.value.trim(); if(!/^\d{5}$/.test(v))return;
     const f=plzFeatures.find(f=>f.properties.plz===v);
     if(!f){document.getElementById('info').innerHTML=`<p class="hint">PLZ ${v} liegt nicht im Kartenausschnitt Großraum München.</p>`;return;}
     map.fitBounds(L.geoJSON(f).getBounds(),{maxZoom:14});
     selectPlz(f);
+  };
+  // Adresssuche (nur bei Enter, höchstens 1 Anfrage/s an Nominatim)
+  let lastGeo=0, geoBusy=false;
+  const qhint=document.getElementById('qhint'), qhintTxt=qhint.textContent;
+  document.getElementById('qform').onsubmit=async e=>{
+    e.preventDefault();
+    const v=document.getElementById('q').value.trim();
+    if(!v||/^\d{1,5}$/.test(v)) return; // PLZ läuft über oninput
+    if(geoBusy) return;
+    const wait=1000-(Date.now()-lastGeo); if(wait>0) await new Promise(r=>setTimeout(r,wait));
+    geoBusy=true; lastGeo=Date.now(); qhint.textContent='Suche …';
+    try{
+      const u='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:v,format:'json',countrycodes:'de',viewbox:'11.0,48.45,12.15,47.8',bounded:'1',limit:'1','accept-language':'de'});
+      const r=await fetch(u,{headers:{'Accept':'application/json'}}); if(!r.ok) throw new Error('HTTP '+r.status);
+      const res=await r.json();
+      if(!res.length){qhint.textContent=`„${v}“ wurde im Großraum München nicht gefunden.`;return;}
+      const lat=+res[0].lat, lon=+res[0].lon, pt=[lon,lat];
+      if(addrMarker) addrMarker.remove();
+      addrMarker=L.marker([lat,lon]).addTo(map).bindTooltip(res[0].display_name.split(',').slice(0,3).join(','),{className:'tt'});
+      map.setView([lat,lon],Math.max(map.getZoom(),15));
+      const g=gebietOf(pt), gm=g?null:gemOf(pt);
+      if(g) select({t:'geb',id:g}); else if(gm) select({t:'gem',f:gm});
+      else {select(null);document.getElementById('info').innerHTML='<p class="hint">Die Adresse liegt außerhalb der Gebiete mit Daten.</p>';}
+      qhint.textContent=qhintTxt;
+    }catch(err){console.warn(err);qhint.textContent='Adresssuche gerade nicht erreichbar, bitte später erneut versuchen.';}
+    finally{geoBusy=false;}
   };
   refresh();
 }).catch(err=>{document.getElementById('info').innerHTML='<p class="hint">Daten konnten nicht geladen werden. Seite über einen lokalen Server öffnen (nicht per Doppelklick).</p>';console.error(err);});
