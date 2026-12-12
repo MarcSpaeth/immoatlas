@@ -1,6 +1,6 @@
 import json,re
-P='/private/tmp/claude-501/s/973902124357/scratchpad/'
-OUT='/Users/marcspaeth/Claude/20261127 HelloFresh_HarryPotter/ImmoAtlas/data/'
+P='raw/'
+OUT='data/'
 num=lambda s: float(s.replace('.','').replace(',','.'))
 # category -> table numbers (same in 2024 + 2025 editions)
 CAT={'miete_erstbezug':(1,2),'miete_wieder':(3,4),'miete_moebliert':(6,7),'kauf_neubau':(9,10),'kauf_bestand':(11,12)}
